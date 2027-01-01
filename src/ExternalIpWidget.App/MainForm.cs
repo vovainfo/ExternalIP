@@ -457,6 +457,16 @@ public sealed class MainForm : Form
 
     protected override void WndProc(ref Message m)
     {
+        const int wmSysCommand = 0x0112;
+        const int scMinimize = 0xF020;
+
+        // Скрываем окно до того, как Windows свернёт его в отдельную строку заголовка.
+        if (m.Msg == wmSysCommand && (m.WParam & 0xFFF0) == scMinimize)
+        {
+            HideToTray();
+            return;
+        }
+
         if (_showMessage != 0 && m.Msg == (int)_showMessage)
         {
             ShowFromTray();
@@ -485,8 +495,15 @@ public sealed class MainForm : Form
     protected override void OnResize(EventArgs e)
     {
         base.OnResize(e);
-        if (WindowState == FormWindowState.Minimized)
-            HideToTray();
+        // При сворачивании без WM_SYSCOMMAND даём Windows завершить смену состояния.
+        if (Visible && WindowState == FormWindowState.Minimized)
+        {
+            BeginInvoke(() =>
+            {
+                if (Visible && WindowState == FormWindowState.Minimized)
+                    HideToTray();
+            });
+        }
     }
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
@@ -1136,10 +1153,6 @@ public sealed class MainForm : Form
         {
             RememberLocation();
             Hide();
-            ShowInTaskbar = false;
-            if (WindowState == FormWindowState.Minimized)
-                WindowState = FormWindowState.Normal;
-            RestoreRememberedLocation();
             if (!_settings.TrayHintShown)
             {
                 _tray.ShowBalloonTip(
@@ -1159,12 +1172,11 @@ public sealed class MainForm : Form
 
     private void ShowFromTray()
     {
-        ShowInTaskbar = true;
+        // Свёрнутое системной командой окно восстанавливаем только после Show().
+        Show();
         if (WindowState != FormWindowState.Normal)
             WindowState = FormWindowState.Normal;
 
-        EnsureOnScreen();
-        Show();
         EnsureOnScreen();
 
         var stayOnTop = _settings.AlwaysOnTop;
@@ -1304,18 +1316,6 @@ public sealed class MainForm : Form
 
         _settings.WindowX = Location.X;
         _settings.WindowY = Location.Y;
-    }
-
-    private void RestoreRememberedLocation()
-    {
-        if (_settings.WindowX is not int x || _settings.WindowY is not int y)
-            return;
-
-        var window = new PixelRect(x, y, CurrentRect().Width, CurrentRect().Height);
-        if (!WorkAreas().Any(area => WindowPlacement.HasUsefulOverlap(window, area)))
-            return;
-
-        Location = new Point(x, y);
     }
 
     private void EnsureOnScreen()
