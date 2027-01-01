@@ -84,6 +84,9 @@ public sealed class MainForm : Form
             ProviderOrder.Arrange(_settings.PublicIpOrder, PublicIpLookup.DefaultProviders),
             environmentProxy: _environmentProxy);
         _geo = new GeoIpLookup(_http, ProviderOrder.Arrange(_settings.GeoIpOrder, GeoIpLookup.DefaultProviders));
+        SuspendLayout();
+        AutoScaleDimensions = new SizeF(96, 96);
+        AutoScaleMode = AutoScaleMode.Dpi;
         Font = CreateUiFont("Segoe UI", 9.75f, FontStyle.Regular);
         _ipFontLarge = CreateUiFont(Font.FontFamily.Name, 22f, FontStyle.Bold);
         _ipFontCompact = CreateUiFont(Font.FontFamily.Name, 13f, FontStyle.Bold);
@@ -93,7 +96,6 @@ public sealed class MainForm : Form
         Text = WindowTitle();
         BackColor = Color.FromArgb(244, 247, 251);
         ForeColor = Color.FromArgb(15, 23, 42);
-        AutoScaleMode = AutoScaleMode.Dpi;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         MinimizeBox = true;
@@ -163,6 +165,7 @@ public sealed class MainForm : Form
         _copyButton = CreateButton("Копировать", "Скопировано", primary: false);
         _copyButton.Enabled = false;
         _logButton = CreateButton("Журнал запросов", "Журнал запросов", primary: false);
+        _logButton.Margin = Padding.Empty;
         _alwaysOnTop = new CheckBox
         {
             Text = "Поверх всех окон",
@@ -265,7 +268,7 @@ public sealed class MainForm : Form
             Padding = new Padding(16, 14, 16, 14),
             Margin = new Padding(0, 0, 0, 4),
             MinimumSize = new Size(436, 0),
-            MaximumSize = new Size(436, 0),
+            Anchor = AnchorStyles.Left | AnchorStyles.Right,
         };
         card.Controls.Add(Eyebrow());
         card.Controls.Add(_ipLabel);
@@ -293,6 +296,7 @@ public sealed class MainForm : Form
         };
         options.Controls.Add(_alwaysOnTop);
         options.Controls.Add(_startWithWindows);
+        options.SetFlowBreak(_startWithWindows, true);
         options.Controls.Add(new Label
         {
             Text = "Интервал, мин",
@@ -378,6 +382,7 @@ public sealed class MainForm : Form
         AutoSizeMode = AutoSizeMode.GrowAndShrink;
         Controls.Add(root);
         MinimumSize = new Size(420, 220);
+        ResumeLayout(true);
 
         _toolTip.SetToolTip(_ipLabel, "Адрес, который видит внешний сервис.");
         _toolTip.SetToolTip(_geoLabel, "Приблизительное местоположение внешнего IP по базе GeoIP. Это не координаты компьютера.");
@@ -593,7 +598,8 @@ public sealed class MainForm : Form
 
         // Плоская кнопка рисует текст с переносом в поле уже, чем ширина минус Padding: без запаса
         // длинная надпись уходит на вторую строку, а она обрезается по высоте кнопки.
-        var textWidth = TextRenderer.MeasureText(widestText, button.Font).Width;
+        // MeasureText уже учитывает DPI экрана. До ResumeLayout все размеры заданы для 96 DPI.
+        var textWidth = (int)Math.Ceiling(TextRenderer.MeasureText(widestText, button.Font).Width * 96d / DeviceDpi);
         var width = Math.Max(120, textWidth + button.Padding.Horizontal + 16);
         button.Size = new Size(width, height);
         button.MinimumSize = new Size(width, height);
