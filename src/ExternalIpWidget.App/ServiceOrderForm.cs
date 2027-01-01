@@ -18,12 +18,14 @@ internal sealed class ServiceOrderForm : Form
         Action<IReadOnlyList<string>, IReadOnlyList<string>> changed)
     {
         _changed = changed;
+        SuspendLayout();
+        AutoScaleDimensions = new SizeF(96, 96);
+        AutoScaleMode = AutoScaleMode.Dpi;
         Text = "Порядок опроса";
         Font = CreateFont(9.75f, FontStyle.Regular);
         _titleFont = CreateFont(9.75f, FontStyle.Bold);
         BackColor = Color.FromArgb(244, 247, 251);
         ForeColor = Color.FromArgb(15, 23, 42);
-        AutoScaleMode = AutoScaleMode.Dpi;
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
@@ -74,6 +76,7 @@ internal sealed class ServiceOrderForm : Form
         AutoSize = true;
         AutoSizeMode = AutoSizeMode.GrowAndShrink;
         Controls.Add(root);
+        ResumeLayout(true);
 
         _toolTip.SetToolTip(reset, "Вернуть исходный порядок обоих списков.");
     }
@@ -321,7 +324,7 @@ internal sealed class ServiceOrderForm : Form
                 .DefaultIfEmpty(0)
                 .Max();
             _list.Size = new Size(
-                Math.Max(MinimumListWidth, widest + border + 16),
+                Math.Max(_list.LogicalToDeviceUnits(MinimumListWidth), widest + border + _list.LogicalToDeviceUnits(16)),
                 _list.ItemHeight * rows + border);
         }
 
